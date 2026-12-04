@@ -33,7 +33,7 @@
   <div id="st" style="padding:48px 20px;text-align:center;font-family:system-ui,sans-serif;color:#CBD5E1;font-size:14px;">טוען את אולפן ההכנה האישי...</div>
   <script>
     async function unlock(){
-      const PAYLOAD_VER = "bd3cdda786b6";
+      const PAYLOAD_VER = "3096ea10f541";
       function b64uToBytes(s){
         const pad = (4 - (s.length % 4)) % 4;
         const b64 = s.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat(pad);
@@ -61,7 +61,7 @@
         return;
       }
       try {
-        const resp = await fetch("payload.bin?v=" + PAYLOAD_VER);
+        const resp = await fetch("payload.bin?v=" + PAYLOAD_VER + "&t=" + Date.now(), { cache: "no-store" });
         if(!resp.ok) throw new Error("payload_http_" + resp.status);
         const raw = new Uint8Array(await resp.arrayBuffer());
         const iv = raw.slice(0, 12);
