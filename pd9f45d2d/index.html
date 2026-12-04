@@ -33,7 +33,7 @@
   <div id="st" style="padding:48px 20px;text-align:center;font-family:system-ui,sans-serif;color:#CBD5E1;font-size:14px;">טוען את אולפן ההכנה האישי...</div>
   <script>
     async function unlock(){
-      const PAYLOAD_VER = "32ad321ef42d";
+      const PAYLOAD_VER = "d5bf07c1ac74";
       function b64uToBytes(s){
         const pad = (4 - (s.length % 4)) % 4;
         const b64 = s.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat(pad);
@@ -61,15 +61,20 @@
         return;
       }
       try {
-        const resp = await fetch("payload.txt?v=" + PAYLOAD_VER);
+        const resp = await fetch("payload.bin?v=" + PAYLOAD_VER);
         if(!resp.ok) throw new Error("payload_http_" + resp.status);
-        const PAYLOAD = (await resp.text()).trim();
-        const raw = b64ToBytes(PAYLOAD);
+        const raw = new Uint8Array(await resp.arrayBuffer());
         const iv = raw.slice(0, 12);
         const ctAndTag = raw.slice(12);
         const key = await crypto.subtle.importKey("raw", b64uToBytes(k), { name: "AES-GCM" }, false, ["decrypt"]);
         const dec = await crypto.subtle.decrypt({ name: "AES-GCM", iv: iv }, key, ctAndTag);
-        const html = new TextDecoder("utf-8").decode(dec);
+        const decBytes = new Uint8Array(dec);
+        let html;
+        if (decBytes.length >= 2 && decBytes[0] === 0x1f && decBytes[1] === 0x8b && typeof DecompressionStream === "function") {
+          html = await new Response(new Blob([decBytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+        } else {
+          html = new TextDecoder("utf-8").decode(decBytes);
+        }
         setTimeout(function(){
           document.open();
           document.write(html);
